@@ -17,8 +17,7 @@ from service.auth_service import require_admin
 class BorrowService:
     """借阅流程与统计。"""
 
-    def __init__(self, borrow_mapper: BorrowMapper = None,
-                 user_mapper: UserMapper = None):
+    def __init__(self, borrow_mapper: BorrowMapper = None, user_mapper: UserMapper = None):
         self.borrow_mapper = borrow_mapper or BorrowMapper()
         self.user_mapper = user_mapper or UserMapper()
 
@@ -37,9 +36,7 @@ class BorrowService:
                 raise BizError("借阅人不存在")
 
             # 1. 加行锁查询库存，避免并发超借
-            cur.execute(
-                "SELECT title, stock FROM book WHERE id=%s FOR UPDATE", (book_id,)
-            )
+            cur.execute("SELECT title, stock FROM book WHERE id=%s FOR UPDATE", (book_id,))
             book = cur.fetchone()
             if not book:
                 raise BizError("图书不存在")
@@ -56,9 +53,7 @@ class BorrowService:
                 raise BizError("该读者已借阅此书且尚未归还")
 
             # 3. 扣减库存（带条件防止负数）
-            cur.execute(
-                "UPDATE book SET stock=stock-1 WHERE id=%s AND stock>0", (book_id,)
-            )
+            cur.execute("UPDATE book SET stock=stock-1 WHERE id=%s AND stock>0", (book_id,))
             if cur.rowcount != 1:
                 raise BizError("库存更新失败，请重试")
 
@@ -67,8 +62,7 @@ class BorrowService:
             cur.execute(
                 "INSERT INTO borrow_record(user_id, book_id, borrow_at, due_at, status) "
                 "VALUES (%s, %s, %s, %s, %s)",
-                (user_id, book_id, now, now + timedelta(days=LOAN_DAYS),
-                 STATUS_BORROWING),
+                (user_id, book_id, now, now + timedelta(days=LOAN_DAYS), STATUS_BORROWING),
             )
             return cur.lastrowid
 
@@ -92,8 +86,7 @@ class BorrowService:
                 (record_id,),
             )
             cur.execute(
-                "UPDATE book SET stock=stock+1 WHERE id=%s "
-                "AND stock < total",
+                "UPDATE book SET stock=stock+1 WHERE id=%s " "AND stock < total",
                 (rec["book_id"],),
             )
             return True
@@ -110,35 +103,52 @@ class BorrowService:
             return cur.rowcount
 
     # ---------- 查询 ----------
-    def my_records(self, user: dict, status: str = None, page: int = 1,
-                   page_size: int = PAGE_SIZE):
+    def my_records(self, user: dict, status: str = None, page: int = 1, page_size: int = PAGE_SIZE):
         if not user:
             raise BizError("请先登录")
         return self._page(
-            keyword=None, status=status, user_id=user["id"],
-            overdue_only=False, page=page, page_size=page_size,
+            keyword=None,
+            status=status,
+            user_id=user["id"],
+            overdue_only=False,
+            page=page,
+            page_size=page_size,
         )
 
-    def all_records(self, operator, keyword: str = None, status: str = None,
-                    overdue_only: bool = False, page: int = 1,
-                    page_size: int = PAGE_SIZE):
+    def all_records(
+        self,
+        operator,
+        keyword: str = None,
+        status: str = None,
+        overdue_only: bool = False,
+        page: int = 1,
+        page_size: int = PAGE_SIZE,
+    ):
         require_admin(operator)
         return self._page(
-            keyword=(keyword or "").strip() or None, status=status,
-            user_id=None, overdue_only=overdue_only,
-            page=page, page_size=page_size,
+            keyword=(keyword or "").strip() or None,
+            status=status,
+            user_id=None,
+            overdue_only=overdue_only,
+            page=page,
+            page_size=page_size,
         )
 
     def _page(self, keyword, status, user_id, overdue_only, page, page_size):
         page = max(int(page), 1)
         page_size = max(int(page_size), 1)
         rows = self.borrow_mapper.list_records(
-            keyword=keyword, status=status, user_id=user_id,
+            keyword=keyword,
+            status=status,
+            user_id=user_id,
             overdue_only=overdue_only,
-            limit=page_size, offset=(page - 1) * page_size,
+            limit=page_size,
+            offset=(page - 1) * page_size,
         )
         total = self.borrow_mapper.count(
-            keyword=keyword, status=status, user_id=user_id,
+            keyword=keyword,
+            status=status,
+            user_id=user_id,
             overdue_only=overdue_only,
         )
         return rows, total

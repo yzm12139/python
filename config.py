@@ -22,10 +22,10 @@ APP_TITLE = "图书借阅管理系统"
 APP_ICON = "📚"
 
 # 业务常量
-LOAN_DAYS = 30            # 借期（天）
-PAGE_SIZE = 10            # 列表默认每页条数
-MAX_PAGE_SIZE = 100       # 每页条数上限
-PASSWORD_MIN_LEN = 6      # 密码最小长度
+LOAN_DAYS = 30  # 借期（天）
+PAGE_SIZE = 10  # 列表默认每页条数
+MAX_PAGE_SIZE = 100  # 每页条数上限
+PASSWORD_MIN_LEN = 6  # 密码最小长度
 
 # 角色
 ROLE_ADMIN = "admin"

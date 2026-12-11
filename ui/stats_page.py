@@ -35,12 +35,17 @@ def render_stats_page(user: dict):
     st.divider()
     st.markdown("**一、按分类统计馆藏**")
     if categories:
-        df_cat = pd.DataFrame([{
-            "分类": r["name"],
-            "品种数": int(r["title_count"]),
-            "馆藏总量": int(r["total_count"]),
-            "可借册数": int(r["stock_count"]),
-        } for r in categories])
+        df_cat = pd.DataFrame(
+            [
+                {
+                    "分类": r["name"],
+                    "品种数": int(r["title_count"]),
+                    "馆藏总量": int(r["total_count"]),
+                    "可借册数": int(r["stock_count"]),
+                }
+                for r in categories
+            ]
+        )
         st.dataframe(df_cat, hide_index=True, use_container_width=True)
         st.bar_chart(df_cat.set_index("分类")[["馆藏总量"]])
     else:
@@ -50,10 +55,15 @@ def render_stats_page(user: dict):
     st.markdown("**二、按月统计借阅次数（近 6 个月）**")
     months = borrow_service.count_by_month(6)
     if months:
-        df_month = pd.DataFrame([{
-            "月份": r["month"],
-            "借阅次数": int(r["borrow_count"]),
-        } for r in months])
+        df_month = pd.DataFrame(
+            [
+                {
+                    "月份": r["month"],
+                    "借阅次数": int(r["borrow_count"]),
+                }
+                for r in months
+            ]
+        )
         st.dataframe(df_month, hide_index=True, use_container_width=True)
         st.line_chart(df_month.set_index("月份")[["借阅次数"]])
     else:
@@ -63,12 +73,17 @@ def render_stats_page(user: dict):
     st.markdown("**三、借阅排行（TOP 5）**")
     top_books = borrow_service.top_books(5)
     if top_books:
-        df_top = pd.DataFrame([{
-            "排名": i,
-            "书名": r["title"],
-            "作者": r["author"],
-            "借阅次数": int(r["borrow_count"]),
-        } for i, r in enumerate(top_books, start=1)])
+        df_top = pd.DataFrame(
+            [
+                {
+                    "排名": i,
+                    "书名": r["title"],
+                    "作者": r["author"],
+                    "借阅次数": int(r["borrow_count"]),
+                }
+                for i, r in enumerate(top_books, start=1)
+            ]
+        )
         st.dataframe(df_top, hide_index=True, use_container_width=True)
     else:
         st.info("暂无借阅数据")
@@ -76,12 +91,17 @@ def render_stats_page(user: dict):
     st.markdown("**四、活跃读者（TOP 5）**")
     ranking = borrow_service.reader_ranking(5)
     if ranking:
-        df_reader = pd.DataFrame([{
-            "排名": i,
-            "账号": r["username"],
-            "姓名": r.get("real_name") or "",
-            "借阅次数": int(r["borrow_count"]),
-        } for i, r in enumerate(ranking, start=1)])
+        df_reader = pd.DataFrame(
+            [
+                {
+                    "排名": i,
+                    "账号": r["username"],
+                    "姓名": r.get("real_name") or "",
+                    "借阅次数": int(r["borrow_count"]),
+                }
+                for i, r in enumerate(ranking, start=1)
+            ]
+        )
         st.dataframe(df_reader, hide_index=True, use_container_width=True)
     else:
         st.info("暂无读者借阅数据")

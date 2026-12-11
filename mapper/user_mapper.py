@@ -18,18 +18,21 @@ class UserMapper:
 
     def get_by_id(self, user_id: int):
         return query_one(
-            "SELECT id, username, role, real_name, created_at "
-            "FROM `user` WHERE id=%s",
+            "SELECT id, username, role, real_name, created_at " "FROM `user` WHERE id=%s",
             (user_id,),
         )
 
     def exist_username(self, username: str) -> bool:
-        return bool(
-            query_value("SELECT COUNT(*) AS c FROM `user` WHERE username=%s", (username,))
-        )
+        return bool(query_value("SELECT COUNT(*) AS c FROM `user` WHERE username=%s", (username,)))
 
-    def insert(self, username: str, password_hash: str, salt: str,
-               role: str = "reader", real_name: str = None) -> int:
+    def insert(
+        self,
+        username: str,
+        password_hash: str,
+        salt: str,
+        role: str = "reader",
+        real_name: str = None,
+    ) -> int:
         with get_cursor(commit=True) as cur:
             cur.execute(
                 "INSERT INTO `user`(username, password_hash, salt, role, real_name) "
@@ -61,9 +64,7 @@ class UserMapper:
 
     def list_users(self, keyword: str = None, role: str = None) -> list:
         """按账号或姓名模糊查询，可按角色过滤。"""
-        sql = (
-            "SELECT id, username, role, real_name, created_at FROM `user` WHERE 1=1"
-        )
+        sql = "SELECT id, username, role, real_name, created_at FROM `user` WHERE 1=1"
         params = []
         if keyword:
             sql += " AND (username LIKE %s OR IFNULL(real_name,'') LIKE %s)"

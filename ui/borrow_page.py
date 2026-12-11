@@ -61,13 +61,15 @@ def _record_frame(rows, with_user: bool = True) -> pd.DataFrame:
             item["借阅人"] = f"{r['username']}" + (
                 f"（{r['real_name']}）" if r.get("real_name") else ""
             )
-        item.update({
-            "借出日期": _fmt_dt(r["borrow_at"]),
-            "应还日期": _fmt_dt(r["due_at"]),
-            "归还日期": _fmt_dt(r["return_at"]),
-            "状态": STATUS_LABELS.get(r["status"], r["status"]),
-            "逾期天数": _overdue_days(r),
-        })
+        item.update(
+            {
+                "借出日期": _fmt_dt(r["borrow_at"]),
+                "应还日期": _fmt_dt(r["due_at"]),
+                "归还日期": _fmt_dt(r["return_at"]),
+                "状态": STATUS_LABELS.get(r["status"], r["status"]),
+                "逾期天数": _overdue_days(r),
+            }
+        )
         data.append(item)
     columns = ["记录编号", "书名", "ISBN"]
     if with_user:
@@ -109,9 +111,7 @@ def render_borrow_admin_page(user: dict):
             )
             keyword = st.text_input("图书关键字（书名 / 作者 / ISBN）", key="borrow_keyword")
             try:
-                books, total = book_service.search(
-                    keyword, None, True, page=1, page_size=50
-                )
+                books, total = book_service.search(keyword, None, True, page=1, page_size=50)
             except BizError as exc:
                 st.error(exc.message)
                 books = []
@@ -121,9 +121,7 @@ def render_borrow_admin_page(user: dict):
                 book_options = {
                     f"{b['id']} | {b['title']} | 可借 {b['stock']} 册": b for b in books
                 }
-                selected_book = st.selectbox(
-                    "图书", list(book_options.keys()), key="borrow_book"
-                )
+                selected_book = st.selectbox("图书", list(book_options.keys()), key="borrow_book")
                 if st.button("确认借出", key="borrow_submit"):
                     try:
                         record_id = borrow_service.borrow(
@@ -150,8 +148,7 @@ def render_borrow_admin_page(user: dict):
             st.info("当前没有待归还的借阅记录")
         else:
             options = {
-                f"{r['id']} | {r['title']} | {r['username']}"
-                f" | 应还 {_fmt_dt(r['due_at'])}": r
+                f"{r['id']} | {r['title']} | {r['username']}" f" | 应还 {_fmt_dt(r['due_at'])}": r
                 for r in pending
             }
             selected = st.selectbox("待归还记录", list(options.keys()), key="return_select")
@@ -173,7 +170,8 @@ def render_borrow_admin_page(user: dict):
         keyword = col1.text_input("书名 / ISBN / 借阅人账号", key="rec_keyword")
         status_labels = [None, "borrowing", "overdue", "returned"]
         status = col2.selectbox(
-            "状态", status_labels,
+            "状态",
+            status_labels,
             format_func=lambda s: "全部状态" if s is None else STATUS_LABELS.get(s, s),
             key="rec_status",
         )
@@ -188,24 +186,25 @@ def render_borrow_admin_page(user: dict):
                 st.session_state["borrow_list_page"] = total_pages
                 page = total_pages
                 rows, total = borrow_service.all_records(
-                    user, keyword, status, overdue_only,
-                    page=page, page_size=PAGE_SIZE,
+                    user,
+                    keyword,
+                    status,
+                    overdue_only,
+                    page=page,
+                    page_size=PAGE_SIZE,
                 )
         except BizError as exc:
             st.error(exc.message)
         else:
             st.caption(f"共 {total} 条记录")
             if rows:
-                st.dataframe(_record_frame(rows), hide_index=True,
-                             use_container_width=True)
+                st.dataframe(_record_frame(rows), hide_index=True, use_container_width=True)
                 _pager("borrow_list_page", page, total_pages)
             else:
                 st.warning("没有符合条件的借阅记录")
             if st.button("按当前条件导出借阅记录", key="rec_export_btn"):
                 try:
-                    data = excel.export_borrow_records(
-                        user, keyword, status, overdue_only
-                    )
+                    data = excel.export_borrow_records(user, keyword, status, overdue_only)
                 except BizError as exc:
                     st.error(exc.message)
                 else:
@@ -221,16 +220,13 @@ def render_borrow_admin_page(user: dict):
     # ---------- 逾期清单 ----------
     with tab_overdue:
         try:
-            rows, total = borrow_service.all_records(
-                user, overdue_only=True, page=1, page_size=100
-            )
+            rows, total = borrow_service.all_records(user, overdue_only=True, page=1, page_size=100)
         except BizError as exc:
             st.error(exc.message)
         else:
             st.caption(f"当前逾期 {total} 条（未归还且已超过应还日期）")
             if rows:
-                st.dataframe(_record_frame(rows), hide_index=True,
-                             use_container_width=True)
+                st.dataframe(_record_frame(rows), hide_index=True, use_container_width=True)
             else:
                 st.success("暂无逾期记录")
 
@@ -256,29 +252,27 @@ def render_my_borrow_page(user: dict):
 
     status_labels = [None, "borrowing", "overdue", "returned"]
     status = st.selectbox(
-        "状态筛选", status_labels,
+        "状态筛选",
+        status_labels,
         format_func=lambda s: "全部状态" if s is None else STATUS_LABELS.get(s, s),
         key="my_status",
     )
     try:
         page = _get_page("my_borrow_page")
-        rows, count = borrow_service.my_records(
-            user, status, page=page, page_size=PAGE_SIZE
-        )
+        rows, count = borrow_service.my_records(user, status, page=page, page_size=PAGE_SIZE)
         total_pages = max((count + PAGE_SIZE - 1) // PAGE_SIZE, 1)
         if page > total_pages:
             st.session_state["my_borrow_page"] = total_pages
             page = total_pages
-            rows, count = borrow_service.my_records(
-                user, status, page=page, page_size=PAGE_SIZE
-            )
+            rows, count = borrow_service.my_records(user, status, page=page, page_size=PAGE_SIZE)
     except BizError as exc:
         st.error(exc.message)
         return
 
     if rows:
-        st.dataframe(_record_frame(rows, with_user=False), hide_index=True,
-                     use_container_width=True)
+        st.dataframe(
+            _record_frame(rows, with_user=False), hide_index=True, use_container_width=True
+        )
         _pager("my_borrow_page", page, total_pages)
     else:
         st.info("暂无借阅记录")

@@ -65,8 +65,14 @@ class AuthService:
         return password
 
     # ---------- 注册与登录 ----------
-    def register(self, username: str, password: str, confirm: str = None,
-                 role: str = ROLE_READER, real_name: str = None) -> int:
+    def register(
+        self,
+        username: str,
+        password: str,
+        confirm: str = None,
+        role: str = ROLE_READER,
+        real_name: str = None,
+    ) -> int:
         """注册账号，默认注册为读者角色。"""
         username = self._check_username(username)
         password = self._check_password(password, confirm)
@@ -76,7 +82,10 @@ class AuthService:
             raise DuplicateError("该账号已被注册")
         salt = new_salt()
         return self.mapper.insert(
-            username, make_hash(password, salt), salt, role,
+            username,
+            make_hash(password, salt),
+            salt,
+            role,
             (real_name or "").strip() or None,
         )
 
@@ -97,8 +106,9 @@ class AuthService:
             "real_name": user["real_name"],
         }
 
-    def change_password(self, user_id: int, old_password: str,
-                        new_password: str, confirm: str = None) -> bool:
+    def change_password(
+        self, user_id: int, old_password: str, new_password: str, confirm: str = None
+    ) -> bool:
         """本人修改密码，需校验原密码。"""
         user = self.mapper.get_by_username(self._username_of(user_id))
         if not user:
@@ -120,13 +130,13 @@ class AuthService:
     def list_users(self, keyword: str = None, role: str = None) -> list:
         return self.mapper.list_users(keyword, role)
 
-    def create_user(self, operator, username: str, password: str,
-                    role: str = ROLE_READER, real_name: str = None) -> int:
+    def create_user(
+        self, operator, username: str, password: str, role: str = ROLE_READER, real_name: str = None
+    ) -> int:
         require_admin(operator)
         return self.register(username, password, None, role, real_name)
 
-    def update_user(self, operator, user_id: int, real_name: str,
-                    role: str) -> bool:
+    def update_user(self, operator, user_id: int, real_name: str, role: str) -> bool:
         require_admin(operator)
         user = self.mapper.get_by_id(user_id)
         if not user:

@@ -43,22 +43,36 @@ def _get_page(key: str) -> int:
 
 
 def _book_to_frame(rows) -> pd.DataFrame:
-    data = [{
-        "编号": r["id"],
-        "ISBN": r["isbn"],
-        "书名": r["title"],
-        "作者": r["author"],
-        "分类": r.get("category_name") or "未分类",
-        "出版社": r.get("publisher") or "",
-        "馆藏总量": r["total"],
-        "可借数量": r["stock"],
-        "在借数量": int(r["total"]) - int(r["stock"]),
-        "入库时间": _fmt_dt(r.get("created_at")),
-    } for r in rows]
-    return pd.DataFrame(data, columns=[
-        "编号", "ISBN", "书名", "作者", "分类", "出版社",
-        "馆藏总量", "可借数量", "在借数量", "入库时间",
-    ])
+    data = [
+        {
+            "编号": r["id"],
+            "ISBN": r["isbn"],
+            "书名": r["title"],
+            "作者": r["author"],
+            "分类": r.get("category_name") or "未分类",
+            "出版社": r.get("publisher") or "",
+            "馆藏总量": r["total"],
+            "可借数量": r["stock"],
+            "在借数量": int(r["total"]) - int(r["stock"]),
+            "入库时间": _fmt_dt(r.get("created_at")),
+        }
+        for r in rows
+    ]
+    return pd.DataFrame(
+        data,
+        columns=[
+            "编号",
+            "ISBN",
+            "书名",
+            "作者",
+            "分类",
+            "出版社",
+            "馆藏总量",
+            "可借数量",
+            "在借数量",
+            "入库时间",
+        ],
+    )
 
 
 def _category_select(service: BookService, key: str, with_all: bool = True):
@@ -66,8 +80,10 @@ def _category_select(service: BookService, key: str, with_all: bool = True):
     labels = [(None, "全部分类")] if with_all else [(None, "未指定分类")]
     labels += [(c["id"], c["name"]) for c in options]
     index = st.selectbox(
-        "分类", range(len(labels)),
-        format_func=lambda i: labels[i][1], key=key,
+        "分类",
+        range(len(labels)),
+        format_func=lambda i: labels[i][1],
+        key=key,
     )
     return labels[index][0]
 
@@ -138,17 +154,25 @@ def render_book_admin_page(user: dict):
             author = col1.text_input("作者", key="add_author")
             publisher = col2.text_input("出版社", key="add_publisher")
             cat_index = col1.selectbox(
-                "分类", range(len(category_labels)),
-                format_func=lambda i: category_labels[i][1], key="add_category",
+                "分类",
+                range(len(category_labels)),
+                format_func=lambda i: category_labels[i][1],
+                key="add_category",
             )
-            total = col2.number_input("馆藏总量", min_value=1, max_value=9999,
-                                      value=1, step=1, key="add_total")
+            total = col2.number_input(
+                "馆藏总量", min_value=1, max_value=9999, value=1, step=1, key="add_total"
+            )
             submitted = st.form_submit_button("保存")
         if submitted:
             try:
                 book_id = service.add_book(
-                    user, isbn, title, author,
-                    category_labels[cat_index][0], publisher, total,
+                    user,
+                    isbn,
+                    title,
+                    author,
+                    category_labels[cat_index][0],
+                    publisher,
+                    total,
                 )
             except BizError as exc:
                 st.error(exc.message)
@@ -173,31 +197,49 @@ def render_book_admin_page(user: dict):
                 isbn = col1.text_input("ISBN", value=book["isbn"], key="edit_isbn")
                 title = col2.text_input("书名", value=book["title"], key="edit_title")
                 author = col1.text_input("作者", value=book["author"], key="edit_author")
-                publisher = col2.text_input("出版社",
-                                            value=book.get("publisher") or "",
-                                            key="edit_publisher")
+                publisher = col2.text_input(
+                    "出版社", value=book.get("publisher") or "", key="edit_publisher"
+                )
                 cat_ids = [c[0] for c in category_labels]
-                current_index = (cat_ids.index(book["category_id"])
-                                 if book["category_id"] in cat_ids else 0)
+                current_index = (
+                    cat_ids.index(book["category_id"]) if book["category_id"] in cat_ids else 0
+                )
                 cat_index = col1.selectbox(
-                    "分类", range(len(category_labels)), index=current_index,
-                    format_func=lambda i: category_labels[i][1], key="edit_category",
+                    "分类",
+                    range(len(category_labels)),
+                    index=current_index,
+                    format_func=lambda i: category_labels[i][1],
+                    key="edit_category",
                 )
                 total_value = col2.number_input(
-                    "馆藏总量", min_value=1, max_value=9999,
-                    value=int(book["total"]), step=1, key="edit_total",
+                    "馆藏总量",
+                    min_value=1,
+                    max_value=9999,
+                    value=int(book["total"]),
+                    step=1,
+                    key="edit_total",
                 )
                 stock_value = col1.number_input(
-                    "可借数量", min_value=0, max_value=9999,
-                    value=int(book["stock"]), step=1, key="edit_stock",
+                    "可借数量",
+                    min_value=0,
+                    max_value=9999,
+                    value=int(book["stock"]),
+                    step=1,
+                    key="edit_stock",
                 )
                 submitted = st.form_submit_button("保存修改")
             if submitted:
                 try:
                     service.update_book(
-                        user, book["id"], isbn, title, author,
-                        category_labels[cat_index][0], publisher,
-                        total_value, stock_value,
+                        user,
+                        book["id"],
+                        isbn,
+                        title,
+                        author,
+                        category_labels[cat_index][0],
+                        publisher,
+                        total_value,
+                        stock_value,
                     )
                 except BizError as exc:
                     st.error(exc.message)
@@ -214,8 +256,10 @@ def render_book_admin_page(user: dict):
         if not rows:
             st.info("请先输入关键字检索到目标图书")
         else:
-            options = {f"{r['id']} | {r['title']} | 在借 {int(r['total']) - int(r['stock'])} 册": r
-                       for r in rows}
+            options = {
+                f"{r['id']} | {r['title']} | 在借 {int(r['total']) - int(r['stock'])} 册": r
+                for r in rows
+            }
             selected = st.selectbox("选择图书", list(options.keys()), key="del_select")
             book = options[selected]
             confirm = st.checkbox(
@@ -241,7 +285,8 @@ def render_reader_page(user: dict):
     with tab_list:
         keyword = st.text_input("按账号或姓名查询", key="reader_keyword")
         role = st.selectbox(
-            "角色", [None, "admin", "reader"],
+            "角色",
+            [None, "admin", "reader"],
             format_func=lambda r: "全部角色" if r is None else ROLE_LABELS.get(r, r),
             key="reader_role",
         )
@@ -251,13 +296,19 @@ def render_reader_page(user: dict):
             st.error(exc.message)
         else:
             st.caption(f"共 {len(rows)} 个账号")
-            df = pd.DataFrame([{
-                "编号": r["id"],
-                "账号": r["username"],
-                "角色": ROLE_LABELS.get(r["role"], r["role"]),
-                "真实姓名": r.get("real_name") or "",
-                "注册时间": _fmt_dt(r.get("created_at")),
-            } for r in rows], columns=["编号", "账号", "角色", "真实姓名", "注册时间"])
+            df = pd.DataFrame(
+                [
+                    {
+                        "编号": r["id"],
+                        "账号": r["username"],
+                        "角色": ROLE_LABELS.get(r["role"], r["role"]),
+                        "真实姓名": r.get("real_name") or "",
+                        "注册时间": _fmt_dt(r.get("created_at")),
+                    }
+                    for r in rows
+                ],
+                columns=["编号", "账号", "角色", "真实姓名", "注册时间"],
+            )
             st.dataframe(df, hide_index=True, use_container_width=True)
 
     with tab_add:
@@ -266,8 +317,10 @@ def render_reader_page(user: dict):
             password = st.text_input("初始密码", type="password", key="reader_new_pwd")
             real_name = st.text_input("真实姓名", max_chars=50, key="reader_new_name")
             role = st.selectbox(
-                "角色", ["reader", "admin"],
-                format_func=lambda r: ROLE_LABELS.get(r, r), key="reader_new_role",
+                "角色",
+                ["reader", "admin"],
+                format_func=lambda r: ROLE_LABELS.get(r, r),
+                key="reader_new_role",
             )
             submitted = st.form_submit_button("创建账号")
         if submitted:
@@ -289,11 +342,12 @@ def render_reader_page(user: dict):
             selected = st.selectbox("选择账号", list(options.keys()), key="reader_edit_select")
             target = options[selected]
             with st.form("reader_edit_form"):
-                real_name = st.text_input("真实姓名",
-                                          value=target.get("real_name") or "",
-                                          key="reader_edit_name")
+                real_name = st.text_input(
+                    "真实姓名", value=target.get("real_name") or "", key="reader_edit_name"
+                )
                 role = st.selectbox(
-                    "角色", ["reader", "admin"],
+                    "角色",
+                    ["reader", "admin"],
                     index=0 if target["role"] == "reader" else 1,
                     format_func=lambda r: ROLE_LABELS.get(r, r),
                     key="reader_edit_role",
@@ -314,15 +368,16 @@ def render_reader_page(user: dict):
 
     with tab_delete:
         try:
-            rows = [r for r in auth.list_users(None, ROLE_READER)]
+            rows = list(auth.list_users(None, ROLE_READER))
         except BizError as exc:
             st.error(exc.message)
             rows = []
         if not rows:
             st.info("暂无可删除的读者账号")
         else:
-            options = {f"{r['id']} | {r['username']} | {r.get('real_name') or '-'}": r
-                       for r in rows}
+            options = {
+                f"{r['id']} | {r['username']} | {r.get('real_name') or '-'}": r for r in rows
+            }
             selected = st.selectbox("选择读者", list(options.keys()), key="reader_del_select")
             target = options[selected]
             confirm = st.checkbox(

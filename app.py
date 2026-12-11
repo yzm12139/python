@@ -104,9 +104,7 @@ def main():
     menus = ADMIN_MENUS if user.get("role") == ROLE_ADMIN else READER_MENUS
     with st.sidebar:
         st.title(f"{APP_ICON} {APP_TITLE}")
-        st.caption(
-            f"当前用户：{user['username']}（{ROLE_LABELS.get(user['role'], user['role'])}）"
-        )
+        st.caption(f"当前用户：{user['username']}（{ROLE_LABELS.get(user['role'], user['role'])}）")
         menu = st.radio("功能菜单", menus, index=0)
         st.divider()
         if st.button("退出登录", use_container_width=True):

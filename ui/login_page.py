@@ -34,21 +34,22 @@ def render_login():
             with st.form("register_form"):
                 new_username = st.text_input("账号", max_chars=20, key="reg_user")
                 new_password = st.text_input(
-                    "密码", type="password",
-                    help=f"长度不少于 {PASSWORD_MIN_LEN} 位", key="reg_pwd",
+                    "密码",
+                    type="password",
+                    help=f"长度不少于 {PASSWORD_MIN_LEN} 位",
+                    key="reg_pwd",
                 )
-                confirm = st.text_input(
-                    "确认密码", type="password", key="reg_confirm"
-                )
+                confirm = st.text_input("确认密码", type="password", key="reg_confirm")
                 real_name = st.text_input("真实姓名（选填）", max_chars=50, key="reg_name")
-                reg_submitted = st.form_submit_button(
-                    "注 册", use_container_width=True
-                )
+                reg_submitted = st.form_submit_button("注 册", use_container_width=True)
             if reg_submitted:
                 try:
                     AuthService().register(
-                        new_username, new_password, confirm,
-                        ROLE_READER, real_name,
+                        new_username,
+                        new_password,
+                        confirm,
+                        ROLE_READER,
+                        real_name,
                     )
                 except BizError as exc:
                     st.error(exc.message)

@@ -13,9 +13,7 @@ RECORD_COLUMNS = (
 )
 
 RECORD_FROM = (
-    "FROM borrow_record r "
-    "JOIN `user` u ON r.user_id = u.id "
-    "JOIN book b ON r.book_id = b.id"
+    "FROM borrow_record r " "JOIN `user` u ON r.user_id = u.id " "JOIN book b ON r.book_id = b.id"
 )
 
 
@@ -23,12 +21,15 @@ class BorrowMapper:
     """借阅记录的查询与统计。"""
 
     def get_by_id(self, record_id: int):
-        return query_one(
-            f"SELECT {RECORD_COLUMNS} {RECORD_FROM} WHERE r.id=%s", (record_id,)
-        )
+        return query_one(f"SELECT {RECORD_COLUMNS} {RECORD_FROM} WHERE r.id=%s", (record_id,))
 
-    def _build_where(self, keyword: str = None, status: str = None,
-                     user_id: int = None, overdue_only: bool = False):
+    def _build_where(
+        self,
+        keyword: str = None,
+        status: str = None,
+        user_id: int = None,
+        overdue_only: bool = False,
+    ):
         sql = " WHERE 1=1"
         params = []
         if user_id:
@@ -46,9 +47,15 @@ class BorrowMapper:
             sql += " AND r.status<>'returned' AND r.due_at < NOW()"
         return sql, params
 
-    def list_records(self, keyword: str = None, status: str = None,
-                     user_id: int = None, overdue_only: bool = False,
-                     limit: int = 10, offset: int = 0) -> list:
+    def list_records(
+        self,
+        keyword: str = None,
+        status: str = None,
+        user_id: int = None,
+        overdue_only: bool = False,
+        limit: int = 10,
+        offset: int = 0,
+    ) -> list:
         where, params = self._build_where(keyword, status, user_id, overdue_only)
         sql = (
             f"SELECT {RECORD_COLUMNS} {RECORD_FROM}{where} "
@@ -56,12 +63,15 @@ class BorrowMapper:
         )
         return query_all(sql, tuple(params + [int(limit), int(offset)]))
 
-    def count(self, keyword: str = None, status: str = None,
-              user_id: int = None, overdue_only: bool = False) -> int:
+    def count(
+        self,
+        keyword: str = None,
+        status: str = None,
+        user_id: int = None,
+        overdue_only: bool = False,
+    ) -> int:
         where, params = self._build_where(keyword, status, user_id, overdue_only)
-        return int(
-            query_value(f"SELECT COUNT(*) AS c {RECORD_FROM}{where}", tuple(params))
-        )
+        return int(query_value(f"SELECT COUNT(*) AS c {RECORD_FROM}{where}", tuple(params)))
 
     def count_borrowing(self, user_id: int = None) -> int:
         sql = "SELECT COUNT(*) AS c FROM borrow_record WHERE status<>'returned'"

@@ -18,17 +18,14 @@ class BookMapper:
 
     # ---------- 图书 ----------
     def get_by_id(self, book_id: int):
-        return query_one(
-            f"SELECT {BOOK_COLUMNS} {BOOK_FROM} WHERE b.id=%s", (book_id,)
-        )
+        return query_one(f"SELECT {BOOK_COLUMNS} {BOOK_FROM} WHERE b.id=%s", (book_id,))
 
     def get_by_isbn(self, isbn: str):
-        return query_one(
-            f"SELECT {BOOK_COLUMNS} {BOOK_FROM} WHERE b.isbn=%s", (isbn,)
-        )
+        return query_one(f"SELECT {BOOK_COLUMNS} {BOOK_FROM} WHERE b.isbn=%s", (isbn,))
 
-    def insert(self, isbn: str, title: str, author: str, category_id,
-               publisher, total: int, stock: int) -> int:
+    def insert(
+        self, isbn: str, title: str, author: str, category_id, publisher, total: int, stock: int
+    ) -> int:
         with get_cursor(commit=True) as cur:
             cur.execute(
                 "INSERT INTO book(isbn, title, author, category_id, publisher, total, stock) "
@@ -37,8 +34,17 @@ class BookMapper:
             )
             return cur.lastrowid
 
-    def update(self, book_id: int, isbn: str, title: str, author: str,
-               category_id, publisher, total: int, stock: int) -> int:
+    def update(
+        self,
+        book_id: int,
+        isbn: str,
+        title: str,
+        author: str,
+        category_id,
+        publisher,
+        total: int,
+        stock: int,
+    ) -> int:
         with get_cursor(commit=True) as cur:
             cur.execute(
                 "UPDATE book SET isbn=%s, title=%s, author=%s, category_id=%s, "
@@ -62,8 +68,7 @@ class BookMapper:
             )
         )
 
-    def _build_where(self, keyword: str = None, category_id=None,
-                     only_available: bool = False):
+    def _build_where(self, keyword: str = None, category_id=None, only_available: bool = False):
         sql = " WHERE 1=1"
         params = []
         if keyword:
@@ -77,30 +82,28 @@ class BookMapper:
             sql += " AND b.stock > 0"
         return sql, params
 
-    def search(self, keyword: str = None, category_id=None,
-               only_available: bool = False, limit: int = 10, offset: int = 0) -> list:
+    def search(
+        self,
+        keyword: str = None,
+        category_id=None,
+        only_available: bool = False,
+        limit: int = 10,
+        offset: int = 0,
+    ) -> list:
         where, params = self._build_where(keyword, category_id, only_available)
-        sql = (
-            f"SELECT {BOOK_COLUMNS} {BOOK_FROM}{where} "
-            "ORDER BY b.id DESC LIMIT %s OFFSET %s"
-        )
+        sql = f"SELECT {BOOK_COLUMNS} {BOOK_FROM}{where} " "ORDER BY b.id DESC LIMIT %s OFFSET %s"
         return query_all(sql, tuple(params + [int(limit), int(offset)]))
 
-    def count(self, keyword: str = None, category_id=None,
-              only_available: bool = False) -> int:
+    def count(self, keyword: str = None, category_id=None, only_available: bool = False) -> int:
         where, params = self._build_where(keyword, category_id, only_available)
-        return int(
-            query_value(f"SELECT COUNT(*) AS c FROM book b{where}", tuple(params))
-        )
+        return int(query_value(f"SELECT COUNT(*) AS c FROM book b{where}", tuple(params)))
 
     def count_all(self) -> int:
         return int(query_value("SELECT COUNT(*) AS c FROM book"))
 
     # ---------- 分类 ----------
     def list_categories(self) -> list:
-        return query_all(
-            "SELECT id, name, parent_id FROM category ORDER BY id ASC"
-        )
+        return query_all("SELECT id, name, parent_id FROM category ORDER BY id ASC")
 
     def get_category_by_name(self, name: str):
         return query_one("SELECT id, name FROM category WHERE name=%s", (name,))

@@ -26,8 +26,7 @@ class BookService:
 
     # ---------- 校验 ----------
     @staticmethod
-    def _normalize(isbn: str, title: str, author: str,
-                   publisher: str, total) -> dict:
+    def _normalize(isbn: str, title: str, author: str, publisher: str, total) -> dict:
         isbn = (isbn or "").strip().replace("-", "").upper()
         title = (title or "").strip()
         author = (author or "").strip()
@@ -50,7 +49,7 @@ class BookService:
         try:
             total = int(total)
         except (TypeError, ValueError):
-            raise ParamError("馆藏总量须为整数")
+            raise ParamError("馆藏总量须为整数") from None
         if total <= 0:
             raise ParamError("馆藏总量须为正整数")
         if total > 9999:
@@ -68,7 +67,7 @@ class BookService:
         try:
             stock = int(stock)
         except (TypeError, ValueError):
-            raise ParamError("可借数量须为整数")
+            raise ParamError("可借数量须为整数") from None
         if stock < 0:
             raise ParamError("可借数量不得为负数")
         if stock > total:
@@ -81,28 +80,50 @@ class BookService:
         try:
             category_id = int(category_id)
         except (TypeError, ValueError):
-            raise ParamError("分类编号非法")
+            raise ParamError("分类编号非法") from None
         exists = {c["id"] for c in self.mapper.list_categories()}
         if category_id not in exists:
             raise ParamError("所选分类不存在")
         return category_id
 
     # ---------- 写操作 ----------
-    def add_book(self, operator, isbn: str, title: str, author: str,
-                 category_id=None, publisher: str = None, total=1) -> int:
+    def add_book(
+        self,
+        operator,
+        isbn: str,
+        title: str,
+        author: str,
+        category_id=None,
+        publisher: str = None,
+        total=1,
+    ) -> int:
         require_admin(operator)
         data = self._normalize(isbn, title, author, publisher, total)
         category_id = self._check_category(category_id)
         if self.mapper.get_by_isbn(data["isbn"]):
             raise DuplicateError(f"ISBN {data['isbn']} 已存在，请勿重复入库")
         return self.mapper.insert(
-            data["isbn"], data["title"], data["author"],
-            category_id, data["publisher"], data["total"], data["total"],
+            data["isbn"],
+            data["title"],
+            data["author"],
+            category_id,
+            data["publisher"],
+            data["total"],
+            data["total"],
         )
 
-    def update_book(self, operator, book_id: int, isbn: str, title: str,
-                    author: str, category_id=None, publisher: str = None,
-                    total=1, stock=None) -> bool:
+    def update_book(
+        self,
+        operator,
+        book_id: int,
+        isbn: str,
+        title: str,
+        author: str,
+        category_id=None,
+        publisher: str = None,
+        total=1,
+        stock=None,
+    ) -> bool:
         require_admin(operator)
         book = self.mapper.get_by_id(book_id)
         if not book:
@@ -115,17 +136,21 @@ class BookService:
             stock = data["total"] - borrowed
         stock = self._parse_stock(stock, data["total"])
         if data["total"] - stock < borrowed:
-            raise ParamError(
-                f"该图书当前有 {borrowed} 册未归还，馆藏总量与可借数量不匹配"
-            )
+            raise ParamError(f"该图书当前有 {borrowed} 册未归还，馆藏总量与可借数量不匹配")
 
         other = self.mapper.get_by_isbn(data["isbn"])
         if other and other["id"] != book_id:
             raise DuplicateError(f"ISBN {data['isbn']} 已被其他图书占用")
 
         self.mapper.update(
-            book_id, data["isbn"], data["title"], data["author"],
-            category_id, data["publisher"], data["total"], stock,
+            book_id,
+            data["isbn"],
+            data["title"],
+            data["author"],
+            category_id,
+            data["publisher"],
+            data["total"],
+            stock,
         )
         return True
 
@@ -147,9 +172,14 @@ class BookService:
             raise NotFoundError("图书不存在或已被删除")
         return book
 
-    def search(self, keyword: str = None, category_id=None,
-               only_available: bool = False, page: int = 1,
-               page_size: int = PAGE_SIZE):
+    def search(
+        self,
+        keyword: str = None,
+        category_id=None,
+        only_available: bool = False,
+        page: int = 1,
+        page_size: int = PAGE_SIZE,
+    ):
         """分页查询，返回 (当前页数据, 总条数)。"""
         page = max(int(page), 1)
         page_size = max(int(page_size), 1)
@@ -157,8 +187,11 @@ class BookService:
         if category_id in ("", 0, "0"):
             category_id = None
         rows = self.mapper.search(
-            keyword, category_id, only_available,
-            limit=page_size, offset=(page - 1) * page_size,
+            keyword,
+            category_id,
+            only_available,
+            limit=page_size,
+            offset=(page - 1) * page_size,
         )
         total = self.mapper.count(keyword, category_id, only_available)
         return rows, total
@@ -186,11 +219,13 @@ class BookService:
         rows = [dict(r) for r in self.mapper.count_by_category()]
         rest = self.mapper.count_uncategorized() or {}
         if rest.get("title_count"):
-            rows.append({
-                "id": None,
-                "name": "未分类",
-                "title_count": rest.get("title_count", 0),
-                "total_count": rest.get("total_count", 0),
-                "stock_count": rest.get("stock_count", 0),
-            })
+            rows.append(
+                {
+                    "id": None,
+                    "name": "未分类",
+                    "title_count": rest.get("title_count", 0),
+                    "total_count": rest.get("total_count", 0),
+                    "stock_count": rest.get("stock_count", 0),
+                }
+            )
         return rows

@@ -8,7 +8,7 @@ from contextlib import contextmanager
 
 import pymysql
 
-from common.exceptions import DbError
+from common.exceptions import DbError, DuplicateError
 from config import DB_CONFIG
 
 
@@ -45,6 +45,9 @@ def get_cursor(commit: bool = False):
         yield cursor
         if commit:
             conn.commit()
+    except pymysql.err.IntegrityError as exc:
+        conn.rollback()
+        raise DuplicateError(f"数据违反唯一性或完整性约束：{exc}") from exc
     except pymysql.MySQLError as exc:
         conn.rollback()
         raise DbError(f"数据库操作失败：{exc}") from exc
