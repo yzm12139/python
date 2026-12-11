@@ -1,0 +1,76 @@
+# ============================================================
+# 图书借阅管理系统 本地一键编排
+# 使用前：cp .env.example .env 并填写 MYSQL_ROOT_PASSWORD
+#   docker compose up -d --build
+# ============================================================
+name: library-system
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: library-mysql
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-time-zone=+08:00
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置 MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-library_db}
+      TZ: Asia/Shanghai
+    ports:
+      - "${MYSQL_PORT:-3307}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./sql/init_data.sql:/docker-entrypoint-initdb.d/02_init_data.sql:ro
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - mysqladmin ping -h 127.0.0.1 -u root -p"$$MYSQL_ROOT_PASSWORD" --silent
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - library-net
+
+  app:
+    build:
+      context: .
+      target: runtime
+    image: library-system:local
+    container_name: library-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      LIBRARY_DB_HOST: ${LIBRARY_DB_HOST:-db}
+      LIBRARY_DB_PORT: ${LIBRARY_DB_PORT:-3306}
+      LIBRARY_DB_USER: ${LIBRARY_DB_USER:-root}
+      LIBRARY_DB_PASSWORD: ${LIBRARY_DB_PASSWORD:-${MYSQL_ROOT_PASSWORD}}
+      LIBRARY_DB_NAME: ${LIBRARY_DB_NAME:-${MYSQL_DATABASE:-library_db}}
+      TZ: Asia/Shanghai
+    ports:
+      - "${APP_PORT:-8501}:8501"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import sys,urllib.request;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health',timeout=3).status==200 else 1)
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      - library-net
+
+volumes:
+  mysql_data:
+    name: library_mysql_data
+
+networks:
+  library-net:
+    name: library-net

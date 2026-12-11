@@ -1,0 +1,46 @@
+# 版本控制与 CI
+.git
+.github
+.gitignore
+.gitattributes
+
+# 容器与编排自身
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# 虚拟环境与 Python 缓存
+venv
+.venv
+**/__pycache__
+*.py[cod]
+*.egg-info
+build
+dist
+
+# 测试与覆盖率产物（test 构建阶段需要 tests 目录，故不排除）
+.pytest_cache
+.ruff_cache
+.coverage
+.coverage.*
+coverage.xml
+htmlcov
+junit.xml
+
+# 本地配置与密钥
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# 文档、日志与系统文件
+docs
+*.md
+*.log
+logs
+.DS_Store
+
+# 工作区临时产物
+temp
+output
+screenshots
