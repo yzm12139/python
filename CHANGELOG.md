@@ -66,6 +66,8 @@
 | `451354f` | `chore: 新增 Makefile 命令入口与 GitHub Actions CI 流水线` |
 | `ef8cee2` | `fix: 统一重复键异常语义、修正初始化脚本字符集并格式化全仓` |
 
+文档体系与根目录配套文件随后以 3 次提交交付：`docs: 补齐企业研发流程文档 01-13`、`docs: 重写 README 并补充变更、贡献与安全说明`、`chore(github): 增加 PR 与 Issue 模板及 CODEOWNERS`。
+
 ### 已知问题
 
 - `library_mysql_data` 数据卷若在字符集修复前初始化，卷内中文可能仍为乱码；重建数据卷会删除全部数据，需授权后执行（见 `docs/11-容器化与运维手册.md` §6.3）。
