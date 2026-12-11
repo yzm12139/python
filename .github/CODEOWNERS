@@ -1,0 +1,39 @@
+# CODEOWNERS
+#
+# 作用：为路径指定默认评审负责人，PR 修改命中路径时自动请求对应 owner 评审。
+# 说明：owner 必须替换为真实的 GitHub 用户（@username）或团队（@org/team）。
+#      当前仓库尚未配置组织与团队，下列 @library-system-maintainers 为占位值，
+#      请按实际人员/团队替换后再启用分支保护的 "Require review from Code Owners"。
+# 规则：由下至上优先级递增（越靠后的匹配越优先）。
+
+# 默认：全仓由维护团队负责
+*                       @library-system-maintainers
+
+# 业务逻辑层：接口语义、事务与权限判定，需核心维护者评审
+/service/               @library-system-maintainers
+/common/                @library-system-maintainers
+
+# 数据访问与数据库脚本：SQL 变更需同步数据库设计文档
+/mapper/                @library-system-maintainers
+/sql/                   @library-system-maintainers
+
+# 构建、编排与 CI：影响可构建性与发布流程
+/Dockerfile             @library-system-maintainers
+/docker-compose.yml     @library-system-maintainers
+/.dockerignore          @library-system-maintainers
+/Makefile               @library-system-maintainers
+/pyproject.toml         @library-system-maintainers
+/requirements.txt       @library-system-maintainers
+/requirements-dev.txt   @library-system-maintainers
+/.github/               @library-system-maintainers
+
+# 安全相关：密码存储、依赖与运行环境安全
+/SECURITY.md            @library-system-maintainers
+/docs/13-安全规范.md     @library-system-maintainers
+
+# 文档体系：编号与索引一致性由文档负责人把关
+/docs/                  @library-system-maintainers
+/README.md              @library-system-maintainers
+/CHANGELOG.md           @library-system-maintainers
+/CONTRIBUTING.md        @library-system-maintainers
+/VERSION                @library-system-maintainers
