@@ -1,0 +1,61 @@
+# ============================================================
+# 工程配置：测试、覆盖率、代码风格（ruff / black）
+# ============================================================
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "unit: 单元测试，使用 fake/mock mapper，不依赖数据库",
+    "integration: 集成测试，需要可连接的真实 MySQL 实例",
+]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+# ------------------------------------------------------------
+# 覆盖率：只统计业务代码，UI 层为 Streamlit 渲染代码不纳入门禁
+# ------------------------------------------------------------
+[tool.coverage.run]
+branch = true
+source = ["service", "mapper", "common"]
+omit = ["tests/*", "*/__init__.py"]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+skip_empty = true
+# 覆盖率门禁：低于该值 pytest --cov 直接失败，CI 与本地一致
+fail_under = 80
+exclude_lines = [
+    "pragma: no cover",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+
+[tool.coverage.xml]
+output = "coverage.xml"
+
+# ------------------------------------------------------------
+# ruff：静态检查
+# ------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["build", "dist", "temp", "output"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C4", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["common", "config", "mapper", "service", "ui"]
+
+# ------------------------------------------------------------
+# black：代码格式
+# ------------------------------------------------------------
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+extend-exclude = "/(build|dist|temp|output)/"
