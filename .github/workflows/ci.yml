@@ -1,0 +1,149 @@
+# ============================================================
+# 持续集成：静态检查 → 单元测试 → 集成测试 → 镜像构建
+# ============================================================
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  lint:
+    name: 静态检查（ruff + black）
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: ruff 检查
+        run: ruff check .
+
+      - name: black 格式校验
+        run: black --check .
+
+  unit-test:
+    name: 单元测试 + 覆盖率
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: 执行单元测试（覆盖率门禁见 pyproject.toml）
+        run: pytest -m "not integration" --cov --cov-report=term-missing --cov-report=xml:coverage.xml
+
+      - name: 上传覆盖率报告
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-xml
+          path: coverage.xml
+          if-no-files-found: warn
+
+  integration-test:
+    name: 集成测试（真实 MySQL 8）
+    runs-on: ubuntu-latest
+    needs: unit-test
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: library_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      LIBRARY_DB_HOST: 127.0.0.1
+      LIBRARY_DB_PORT: "3306"
+      LIBRARY_DB_USER: root
+      LIBRARY_DB_PASSWORD: ci_root_password
+      LIBRARY_DB_NAME: library_test
+      LIBRARY_TEST_DB_NAME: library_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+
+      - name: 等待 MySQL 就绪
+        run: |
+          for i in $(seq 1 30); do
+            mysqladmin ping -h 127.0.0.1 -uroot -pci_root_password --silent && break
+            sleep 2
+          done
+
+      - name: 执行集成测试
+        run: pytest -m integration -ra
+
+  docker-build:
+    name: 镜像构建
+    runs-on: ubuntu-latest
+    needs: integration-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: 构建并验证镜像（命中缓存加速）
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: runtime
+          push: false
+          load: true
+          tags: library-system:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: 校验镜像内运行用户与健康检查
+        run: |
+          docker image inspect library-system:ci --format '{{.Config.User}}'
+          docker image inspect library-system:ci --format '{{json .Config.Healthcheck}}'
+          test "$(docker image inspect library-system:ci --format '{{.Config.User}}')" = "appuser"
