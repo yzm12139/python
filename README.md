@@ -1,3 +1,14 @@
+---
+AIGC:
+    Label: "1"
+    ContentProducer: 001191440300708461136T1XGW3
+    ProduceID: f1bb54dc2669b893f43a81fef538973d_29c09777f52b11f1b65e52540072b1e8
+    ReservedCode1: b7mMljf/RnAy2fWPFZQS1TAIKNPfwJ/HidLVSAcH1FR3Rc9Z/D7yWzdxWiTBo7pCkSOtanBSr236AM52eydQIZdbhjhScA1DsOT43ki5d3JyDRSeQ555DezRTBMCt4mGhtPxVNXpDjj+ZmxD5uJL4AlKi2+YqyCJoHjug5Qyls67NBNantA6yKRXVRw=
+    ContentPropagator: 001191440300708461136T1XGW3
+    PropagateID: f1bb54dc2669b893f43a81fef538973d_29c09777f52b11f1b65e52540072b1e8
+    ReservedCode2: b7mMljf/RnAy2fWPFZQS1TAIKNPfwJ/HidLVSAcH1FR3Rc9Z/D7yWzdxWiTBo7pCkSOtanBSr236AM52eydQIZdbhjhScA1DsOT43ki5d3JyDRSeQ555DezRTBMCt4mGhtPxVNXpDjj+ZmxD5uJL4AlKi2+YqyCJoHjug5Qyls67NBNantA6yKRXVRw=
+---
+
 # 图书借阅管理系统（library_system）
 
 基于 Python 3.11 + Streamlit + MySQL 8.0 的图书借阅管理系统，采用四层架构（展示层 / 业务逻辑层 / 数据访问层 / 基础设施层），配套完整的企业级研发流程：单元与集成测试、覆盖率门禁、静态检查、CI 流水线、多阶段容器镜像与 compose 编排、全套工程文档。
@@ -218,3 +229,4 @@ LIBRARY_DB_NAME=library_db_test make test-integration
 ## 10. 许可与致谢
 
 本工程为教学与演示用途的实践项目，未附带开源许可证文件；如需对外分发，请先补充 LICENSE 并确认依赖许可证兼容性。
+*（内容由AI生成，仅供参考）*
